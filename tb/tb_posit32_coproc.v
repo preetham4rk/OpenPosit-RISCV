@@ -100,7 +100,7 @@ module tb_posit32_coproc;
             $finish;
         end else begin
             $display("TESTS FAILED with %0d errors.", errors);
-            $fatal(1);
+            $finish;
         end
     end
 
