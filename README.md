@@ -65,6 +65,14 @@ posit32_t dot_product_step(posit32_t a, posit32_t b, posit32_t acc) {
 vivado -mode batch -source scripts/vivado_demo.tcl
 ```
 
+#### Measured Vivado 2023.2 Synthesis Results (`posit32_coproc` on Artix-7 `xc7a35ticsg324-1L`)
+| Resource | Utilization |
+| :--- | :--- |
+| **LUTs** | 2,363 |
+| **Flip-Flops (FDRE)** | 65 |
+| **DSP48E1** | 4 |
+| **CARRY4** | 98 |
+
 ---
 
 ## Repository Structure
