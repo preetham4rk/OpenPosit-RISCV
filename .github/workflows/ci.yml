@@ -1,0 +1,27 @@
+name: OpenPosit-RISCV CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  rtl-sim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install simulation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog verilator python3
+
+      - name: Run Python golden reference self-test
+        run: python3 scripts/posit_ref.py
+
+      - name: Run Icarus Verilog testbench
+        run: make sim
+
+      - name: Lint RTL with Verilator
+        run: verilator --lint-only -Wall -Irtl rtl/posit32_coproc.v

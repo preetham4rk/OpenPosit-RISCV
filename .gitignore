@@ -1,0 +1,15 @@
+# Build & Simulation artifacts
+build/
+obj_dir/
+*.vvp
+*.vcd
+*.fst
+*.elf
+*.bin
+*.hex
+*.log
+*.jou
+*.str
+.Xil/
+__pycache__/
+*.pyc
