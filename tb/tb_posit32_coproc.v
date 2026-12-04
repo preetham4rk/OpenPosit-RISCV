@@ -65,8 +65,8 @@ module tb_posit32_coproc;
 
     localparam [31:0] P_ZERO = 32'h0000_0000;
     localparam [31:0] P_ONE  = 32'h4000_0000;
-    localparam [31:0] P_TWO  = 32'h4800_0000;
-    localparam [31:0] P_HALF = 32'h3800_0000;
+    localparam [31:0] P_TWO  = 32'h4400_0000;
+    localparam [31:0] P_HALF = 32'h3C00_0000;
     localparam [31:0] P_NEG1 = 32'hC000_0000;
     localparam [31:0] P_NAR  = 32'h8000_0000;
 

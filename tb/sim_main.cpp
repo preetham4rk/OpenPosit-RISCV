@@ -20,8 +20,8 @@ int main(int argc, char** argv) {
     // Test pmul(2.0, 0.5) -> 1.0 (0x40000000)
     top->pcpi_valid = 1;
     top->pcpi_insn  = (2 << 25) | (0 << 12) | 0x0B; // pmul
-    top->pcpi_rs1   = 0x48000000; // 2.0
-    top->pcpi_rs2   = 0x38000000; // 0.5
+    top->pcpi_rs1   = 0x44000000; // 2.0
+    top->pcpi_rs2   = 0x3C000000; // 0.5
 
     top->clk = 1; top->eval();
     top->clk = 0; top->eval();

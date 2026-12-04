@@ -15,8 +15,8 @@ typedef uint32_t posit32_t;
 #define POSIT32_ZERO ((posit32_t)0x00000000U)
 #define POSIT32_NAR  ((posit32_t)0x80000000U)
 #define POSIT32_ONE  ((posit32_t)0x40000000U)
-#define POSIT32_TWO  ((posit32_t)0x48000000U)
-#define POSIT32_HALF ((posit32_t)0x38000000U)
+#define POSIT32_TWO  ((posit32_t)0x44000000U)
+#define POSIT32_HALF ((posit32_t)0x3C000000U)
 
 #if defined(__riscv) && !defined(POSIT32_SOFT)
 
