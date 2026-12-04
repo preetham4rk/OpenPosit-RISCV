@@ -24,9 +24,6 @@ module posit32_encode (
     wire [5:0] reg_len = rc ? (k[5:0] + 6'd2) : ((~k[5:0] + 6'd1) + 6'd1);
 
     // Construct unshifted payload: [regime_terminator, exp(3), frac(27), G, R]
-    // For rc=1: regime is 111...10 (reg_len bits), so we start with 32'hFFFF_FFFE
-    // For rc=0: regime is 000...01 (reg_len bits), so we start with 32'h0000_0001
-    wire [63:0] base_reg = rc ? {32'hFFFF_FFFF, 32'd0} : 64'd0;
     wire [31:0] payload  = {~rc, exp, frac[28:1]}; // 1 + 3 + 28 = 32 bits
 
     // Shift payload right by (reg_len - 1) to place after regime

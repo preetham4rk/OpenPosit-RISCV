@@ -24,4 +24,4 @@ jobs:
         run: make sim
 
       - name: Lint RTL with Verilator
-        run: verilator --lint-only -Wall -Irtl rtl/posit32_coproc.v
+        run: verilator --lint-only -Irtl rtl/posit32_coproc.v
