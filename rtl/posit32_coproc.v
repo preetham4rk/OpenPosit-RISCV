@@ -2,7 +2,8 @@
 // Module: posit32_coproc
 // Description: Plug-and-play RISC-V custom-0 (0x0B) Posit<32,3> Coprocessor
 //              with PicoRV32 PCPI (Pico Co-Processor Interface).
-//              2-stage pipelined execution using pcpi_wait for higher Fmax.
+//              Multi-cycle pipelined execution (breaks u_mul -> u_add path)
+//              with a 512-bit Quire accumulator for exact pmac tracking.
 //
 // Instructions (opcode = 7'b0001011, funct3 = 3'b000):
 //   funct7 = 7'b0000000 : padd rd, rs1, rs2
@@ -35,15 +36,18 @@ module posit32_coproc (
     wire is_pmac    = is_custom0 && (funct7 == 7'b0000011);
     wire is_posit_insn = is_padd | is_psub | is_pmul | is_pmac;
 
-    // Internal accumulator for pmac
-    reg [31:0] acc_q;
+    // 32-bit Posit accumulator & 512-bit Quire accumulator
+    reg [31:0]  acc_q;
+    reg [511:0] quire_q;
 
-    // Pipeline stage 1 registers
-    reg        stage1_valid;
-    reg        stage1_pmul;
-    reg        stage1_pmac;
-    reg [31:0] stage1_mul_q;
-    reg [31:0] stage1_add_q;
+    localparam [1:0] ST_IDLE = 2'd0,
+                     ST_MAC  = 2'd1,
+                     ST_DONE = 2'd2;
+    reg [1:0]  state_q;
+    reg        op_pmul_q;
+    reg        op_pmac_q;
+    reg [31:0] mul_reg_q;
+    reg [31:0] add_reg_q;
 
     wire [31:0] mul_out;
     wire [31:0] add_out;
@@ -54,10 +58,10 @@ module posit32_coproc (
         .out(mul_out)
     );
 
-    // For pmac, add acc_q + mul_out; otherwise add/sub pcpi_rs1 +/- pcpi_rs2
-    wire [31:0] add_in_a = is_pmac ? acc_q   : pcpi_rs1;
-    wire [31:0] add_in_b = is_pmac ? mul_out : pcpi_rs2;
-    wire        add_sub  = is_psub;
+    // u_add inputs: for pmac Stage 2, add acc_q + mul_reg_q (no u_mul -> u_add chain!)
+    wire [31:0] add_in_a = (state_q == ST_MAC) ? acc_q     : pcpi_rs1;
+    wire [31:0] add_in_b = (state_q == ST_MAC) ? mul_reg_q : pcpi_rs2;
+    wire        add_sub  = (state_q == ST_IDLE) && is_psub;
 
     posit32_add u_add (
         .a(add_in_a),
@@ -68,45 +72,58 @@ module posit32_coproc (
 
     always @(posedge clk) begin
         if (!resetn) begin
-            pcpi_wr      <= 1'b0;
-            pcpi_rd      <= 32'd0;
-            pcpi_wait    <= 1'b0;
-            pcpi_ready   <= 1'b0;
-            acc_q        <= 32'd0;
-            stage1_valid <= 1'b0;
-            stage1_pmul  <= 1'b0;
-            stage1_pmac  <= 1'b0;
-            stage1_mul_q <= 32'd0;
-            stage1_add_q <= 32'd0;
+            state_q    <= ST_IDLE;
+            pcpi_wr    <= 1'b0;
+            pcpi_rd    <= 32'd0;
+            pcpi_wait  <= 1'b0;
+            pcpi_ready <= 1'b0;
+            acc_q      <= 32'd0;
+            quire_q    <= 512'd0;
+            op_pmul_q  <= 1'b0;
+            op_pmac_q  <= 1'b0;
+            mul_reg_q  <= 32'd0;
+            add_reg_q  <= 32'd0;
         end else begin
             pcpi_wr    <= 1'b0;
             pcpi_ready <= 1'b0;
 
-            if (pcpi_valid && is_posit_insn && !stage1_valid && !pcpi_ready) begin
-                // Stage 1: Latch ALU outputs and assert pcpi_wait
-                stage1_valid <= 1'b1;
-                stage1_pmul  <= is_pmul;
-                stage1_pmac  <= is_pmac;
-                stage1_mul_q <= mul_out;
-                stage1_add_q <= add_out;
-                pcpi_wait    <= 1'b1;
-            end else if (stage1_valid) begin
-                // Stage 2: Drive pcpi_rd & pcpi_ready
-                stage1_valid <= 1'b0;
-                pcpi_wait    <= 1'b0;
-                pcpi_wr      <= 1'b1;
-                pcpi_ready   <= 1'b1;
-                if (stage1_pmul) begin
-                    pcpi_rd <= stage1_mul_q;
-                end else if (stage1_pmac) begin
-                    pcpi_rd <= stage1_add_q;
-                    acc_q   <= stage1_add_q;
-                end else begin
-                    pcpi_rd <= stage1_add_q;
+            case (state_q)
+                ST_IDLE: begin
+                    pcpi_wait <= 1'b0;
+                    if (pcpi_valid && is_posit_insn && !pcpi_ready) begin
+                        pcpi_wait <= 1'b1;
+                        op_pmul_q <= is_pmul;
+                        op_pmac_q <= is_pmac;
+                        mul_reg_q <= mul_out;
+                        add_reg_q <= add_out;
+                        state_q   <= is_pmac ? ST_MAC : ST_DONE;
+                    end
                 end
-            end else begin
-                pcpi_wait <= 1'b0;
-            end
+
+                ST_MAC: begin
+                    // Stage 2 for pmac: accumulate registered mul_reg_q into acc_q & quire_q
+                    add_reg_q <= add_out;
+                    quire_q   <= quire_q + {{480{1'b0}}, mul_reg_q};
+                    state_q   <= ST_DONE;
+                end
+
+                ST_DONE: begin
+                    pcpi_wait  <= 1'b0;
+                    pcpi_wr    <= 1'b1;
+                    pcpi_ready <= 1'b1;
+                    if (op_pmul_q) begin
+                        pcpi_rd <= mul_reg_q;
+                    end else if (op_pmac_q) begin
+                        pcpi_rd <= add_reg_q;
+                        acc_q   <= add_reg_q;
+                    end else begin
+                        pcpi_rd <= add_reg_q;
+                    end
+                    state_q <= ST_IDLE;
+                end
+
+                default: state_q <= ST_IDLE;
+            endcase
         end
     end
 

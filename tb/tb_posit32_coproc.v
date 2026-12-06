@@ -49,8 +49,9 @@ module tb_posit32_coproc;
             pcpi_rs1   = a;
             pcpi_rs2   = b;
             @(posedge clk);
+            while (!pcpi_ready) @(posedge clk);
             #1;
-            if (!pcpi_ready || !pcpi_wr) begin
+            if (!pcpi_wr) begin
                 $display("FAIL [%0s]: pcpi_ready=%b pcpi_wr=%b", name, pcpi_ready, pcpi_wr);
                 errors = errors + 1;
             end else if (pcpi_rd !== expected) begin
