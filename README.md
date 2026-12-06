@@ -68,11 +68,11 @@ vivado -mode batch -source scripts/vivado_demo.tcl
 #### Measured Vivado 2023.2 Synthesis Results (`posit32_coproc` on Artix-7 `xc7a35ticsg324-1L`)
 | Resource / Metric | Value |
 | :--- | :--- |
-| **LUTs** | 2,304 |
-| **Flip-Flops (FDRE)** | 133 |
+| **LUTs** | 2,232 |
+| **Flip-Flops (FDRE)** | 137 |
 | **DSP48E1** | 4 |
 | **CARRY4** | 98 |
-| **WNS (100 MHz target)** | -40.035 ns ($F_{\max} \approx 20\text{ MHz}$) |
+| **WNS (100 MHz target)** | -39.116 ns |
 
 ---
 
