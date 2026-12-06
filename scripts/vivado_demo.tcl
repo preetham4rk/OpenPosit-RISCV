@@ -1,14 +1,20 @@
-# Vivado Batch Synthesis Script for OpenPosit-RISCV (Arty A7-35T)
+# Vivado Project & Synthesis Script for OpenPosit-RISCV (Arty A7-35T)
 set part "xc7a35ticsg324-1L"
 set top  "posit32_coproc"
+set proj_dir "build/OpenPosit_RISCV"
 
-create_project -in_memory -part $part
+create_project OpenPosit_RISCV $proj_dir -part $part -force
 
-read_verilog [glob rtl/*.v]
+add_files [glob rtl/posit32_*.v]
+add_files -fileset constrs_1 scripts/arty_a7.xdc
+set_property top $top [current_fileset]
 
-synth_design -top $top -part $part
-opt_design
+# Run Synthesis
+launch_runs synth_1 -jobs 4
+wait_on_run synth_1
+
+open_run synth_1
 report_utilization -file build/vivado_utilization.rpt
 report_timing_summary -file build/vivado_timing.rpt
 
-puts "OpenPosit-RISCV Vivado synthesis complete."
+puts "OpenPosit-RISCV Vivado project created at $proj_dir/OpenPosit_RISCV.xpr"
