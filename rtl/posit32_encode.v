@@ -23,12 +23,11 @@ module posit32_encode (
     wire rc = ~k[5];
     wire [5:0] reg_len = rc ? (k[5:0] + 6'd2) : ((~k[5:0] + 6'd1) + 6'd1);
 
-    // Construct unshifted payload: [regime_terminator, exp(3), frac(27), G, R]
+    // Shift payload right/left to place after regime
     wire [31:0] payload  = {~rc, exp, frac[28:1]}; // 1 + 3 + 28 = 32 bits
-
-    // Shift payload right by (reg_len - 1) to place after regime
+    wire [63:0] reg_ones = {1'b0, 31'h7FFF_FFFF, 32'd0} & ~({1'b0, 31'h7FFF_FFFF, 32'd0} >> (reg_len - 6'd1));
     wire [63:0] combined = rc ?
-        (({32'hFFFF_FFFF, 32'd0} >> (reg_len - 6'd1)) | ({32'd0, payload} << (6'd32 - reg_len))) :
+        (reg_ones | ({32'd0, payload} << (6'd32 - reg_len))) :
         ({32'd0, payload} << (6'd32 - reg_len));
 
     wire [30:0] mag_raw = combined[62:32];
